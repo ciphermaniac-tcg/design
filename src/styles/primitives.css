@@ -100,20 +100,65 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-.search {
-  flex: 1 1 240px;
-  min-width: 240px;
+/* ---------- Fields and the controls beside them ----------
+   Search, select, combo, chip and the segmented switch share one face. The box
+   is --control-h tall; on touch the face is --control-face and the difference
+   is a transparent border (--control-apron), so the whole 44px takes the tap
+   while the field still looks 34px. The edge is an inset shadow on the padding
+   box, which keeps it on the face, and the vertical radius grows by the apron
+   so the face keeps --radius-sm corners. */
+.search,
+.select,
+.chip {
+  box-sizing: border-box;
   height: var(--control-h);
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border: 0 solid transparent;
+  border-block-width: var(--control-apron);
+  border-radius: var(--radius-sm) / calc(var(--radius-sm) + var(--control-apron));
+  background: var(--surface) padding-box;
+  box-shadow: inset 0 0 0 1px var(--field-edge, var(--border));
   color: var(--fg);
   font: inherit;
   font-size: 13px;
+  line-height: 1.4;
   transition:
-    border-color var(--ms-fast),
-    box-shadow var(--ms-fast);
+    background-color var(--ms-fast),
+    box-shadow var(--ms-fast),
+    transform var(--ms-fast);
+}
+/* A filter that narrows the view: a tint and a firmer edge, no change of
+   weight, so turning it on doesn't move the text. Before hover and focus,
+   which outrank it by order. */
+.select.is-on {
+  background-color: color-mix(in srgb, var(--fg) 7%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 30%, var(--border));
+}
+:is(.search, .select, .chip):hover:where(:not(:disabled)) {
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+:is(.search, .select):focus,
+.chip:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px var(--focus-color);
+}
+/* An invalid field keeps its red edge under the pointer, and takes the focus
+   ring inside it. */
+:is(.search, .select)[aria-invalid='true'] {
+  --field-edge: var(--negative);
+}
+:is(.search, .select)[aria-invalid='true']:hover {
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+:is(.search, .select)[aria-invalid='true']:focus {
+  box-shadow:
+    inset 0 0 0 1px var(--field-edge),
+    inset 0 0 0 3px var(--focus-color);
+}
+.search {
+  flex: 1 1 240px;
+  min-width: 240px;
+  padding: 0 11px;
 }
 .search::-webkit-search-cancel-button {
   appearance: none;
@@ -122,36 +167,64 @@
 .search::placeholder {
   color: var(--muted);
 }
-.search:focus {
-  outline: none;
-  border-color: var(--focus-color);
-  box-shadow: var(--focus-ring);
+/* A native select, drawn as the search field's sibling. The value is a choice,
+   so it sits at 500 like the chips and segments beside it; a prompt option
+   ("Add archetype...") adds .is-prompt and drops back to the placeholder's look. */
+.select {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 27px 0 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background:
+    var(--chevron) right 7px center / 16px 16px no-repeat padding-box,
+    var(--surface) padding-box;
+}
+.select.is-prompt {
+  color: var(--muted);
+  font-weight: 400;
+}
+.select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.select option {
+  color: var(--fg);
+  background: var(--surface);
 }
 .chip {
-  padding: 5px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
   font-weight: 500;
-  transition:
-    background var(--ms-fast),
-    color var(--ms-fast),
-    transform var(--ms-fast);
+  white-space: nowrap;
 }
 .chip:hover {
-  background: var(--surface-2);
+  background-color: var(--surface-2);
 }
 .chip:active {
   transform: scale(0.94);
 }
 .chip[aria-pressed='true'] {
-  background: var(--accent-fill);
+  background-color: var(--accent-fill);
   color: var(--accent-fg);
-  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
-
+.chip[aria-pressed='true']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-color);
+}
+/* A label over its field: sentence case, quieter than the value it names. */
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
 /* ---------- Data table ---------- */
 .table-wrap {
   background: var(--surface);
@@ -438,46 +511,58 @@ tr.row-expansion > td {
   padding: 14px 18px;
 }
 
-/* ---------- Segmented control ---------- */
+/* ---------- Segmented control ----------
+   The group draws the face; each button reaches up and down through the apron
+   so its whole tap target is live, and draws its pill 3px inside the face. */
 .segmented {
+  --seg-inset: calc(var(--control-apron) + 3px);
+  position: relative;
   display: inline-flex;
   align-items: stretch;
-  /* Not a fixed height: the phone breakpoint raises the buttons to a 40px tap
-     target, and a fixed 38px group let the active pill draw outside its own
-     border. The group grows to whatever its buttons need. */
-  min-height: var(--control-h);
-  padding: 3px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  box-sizing: border-box;
+  height: var(--control-h);
+  padding: 0 3px;
+  border: 0 solid transparent;
+  border-block-width: var(--control-apron);
+  border-radius: var(--radius-sm) / calc(var(--radius-sm) + var(--control-apron));
+  background: var(--surface-2) padding-box;
+  box-shadow: inset 0 0 0 1px var(--field-edge, var(--border));
   gap: 2px;
 }
 .segmented button {
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
+  justify-content: center;
+  margin-block: calc(-1 * var(--control-apron));
+  padding: 0 10px;
+  border: 0 solid transparent;
+  border-block-width: var(--seg-inset);
+  border-radius: 3px / calc(3px + var(--seg-inset));
+  background: transparent padding-box;
   color: var(--muted);
+  font-size: 13px;
   font-weight: 500;
-  padding: 0 12px;
-  border-radius: calc(var(--radius-sm) - 3px);
+  white-space: nowrap;
   transition:
-    background var(--ms-fast),
+    background-color var(--ms-fast),
     color var(--ms-fast);
 }
 .segmented button:hover {
   color: var(--fg);
 }
 .segmented button.active {
-  background: var(--segment-on);
+  background-color: var(--segment-on);
   color: var(--fg);
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.segmented button:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px var(--focus-color);
 }
 
 /* One pill that travels to the chosen segment (Segmented.tsx places it),
    so a change of view reads as one thing moving, not two things blinking. */
-.segmented.has-thumb {
-  position: relative;
-}
 .segmented.has-thumb button {
   position: relative;
   z-index: 1;
@@ -486,22 +571,27 @@ tr.row-expansion > td {
     transform var(--ms-fast) var(--ease-spring);
 }
 .segmented.has-thumb button.active {
-  background: transparent;
+  background-color: transparent;
   box-shadow: none;
+}
+.segmented.has-thumb button.active:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-color);
 }
 .segmented button:active {
   transform: scale(0.97);
 }
+/* Measured from the button, which is the full tap target; the pill sits the
+   same 3px inside the face as a button's own. */
 .segmented-thumb {
   position: absolute;
   top: 0;
   left: 0;
   width: var(--mark-w);
-  height: var(--mark-h);
-  border-radius: calc(var(--radius-sm) - 3px);
+  height: calc(var(--mark-h) - 2 * var(--seg-inset));
+  border-radius: 3px;
   background: var(--segment-on);
-  box-shadow: 0 0 0 1px var(--border);
-  transform: translate(var(--mark-x), var(--mark-y));
+  box-shadow: inset 0 0 0 1px var(--border);
+  transform: translate(var(--mark-x), calc(var(--mark-y) + var(--seg-inset)));
   pointer-events: none;
 }
 .segmented-thumb.is-placed {
@@ -760,12 +850,38 @@ tr.row-expansion > td {
 
   /* iOS Safari zooms the viewport on any focused input under 16px, so every
      visit that starts by searching starts by pinching back out. */
+  :root,
+  body[data-mode],
+  .head-bar {
+    --control-h: 44px;
+    --control-face: 34px;
+    --control-apron: 5px;
+  }
+
   input,
   select,
   textarea,
   .search,
+  .select,
   .tl-combo .search {
     font-size: 16px;
+  }
+  .select {
+    padding: 0 26px 0 10px;
+  }
+  .search,
+  .tl-combo .search[aria-expanded='true'] {
+    padding-left: 10px;
+  }
+  /* Buttons don't trigger the zoom, so the ones that sit beside fields stay a
+     step smaller than the fields' 16px. */
+  .chip,
+  .segmented button,
+  .tl-list li b {
+    font-size: 14px;
+  }
+  .field {
+    gap: 0;
   }
 
   /* Every button takes a 44px tap. The head bar's controls keep their slim
@@ -777,16 +893,8 @@ tr.row-expansion > td {
     min-height: 0;
   }
 
-  .chip {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
   .segmented button {
-    min-height: 40px; /* inside a bordered group; the group itself clears 44px */
+    min-width: 44px;
   }
 
   .tabs button {
@@ -813,8 +921,6 @@ tr.row-expansion > td {
 .tl-combo .search {
   width: 100%;
   min-width: 0;
-  padding: 6px 10px;
-  font-size: 13px;
 }
 /* The picker stands for the card the board is showing — thumbnail in the
    field, name as the value — so it sits where the format select sits on the
@@ -822,29 +928,26 @@ tr.row-expansion > td {
    a separate search box: two controls for one decision, and a phone stacked
    them into rows of their own. */
 .tl-picker .search {
-  height: 34px;
-  padding: 0 28px 0 30px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  border-radius: var(--radius-sm);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position:
-    right 13px center,
-    right 8px center;
-  background-size:
-    5px 5px,
-    5px 5px;
-  background-repeat: no-repeat;
-}
-/* Typing reads as typing, not as the chosen name. */
-.tl-picker .search[aria-expanded='true'] {
+  padding: 0 27px 0 30px;
   font-weight: 500;
+  text-overflow: ellipsis;
+  background:
+    var(--chevron) right 7px center / 16px 16px no-repeat padding-box,
+    var(--surface) padding-box;
+}
+/* Typing reads as typing, not as the chosen name, and the thumbnail steps
+   aside for it. */
+.tl-picker .search[aria-expanded='true'] {
+  padding-left: 11px;
+  font-weight: 400;
+}
+.tl-combo:has(.search[aria-expanded='true']) .tl-combo-lead {
+  visibility: hidden;
 }
 .tl-combo-lead {
   position: absolute;
-  left: 6px;
+  z-index: 1;
+  left: 7px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -856,8 +959,8 @@ tr.row-expansion > td {
   padding-left: 50px;
 }
 .tl-combo-lead img {
-  width: 17px;
-  height: 24px;
+  width: 15px;
+  height: 21px;
   object-fit: cover;
   border-radius: 2px;
   border: 1px solid var(--rule);
@@ -876,14 +979,84 @@ tr.row-expansion > td {
 .tl-list {
   inset: auto;
   margin: 0;
-  padding: 4px;
   list-style: none;
   overflow-y: auto;
   color: inherit;
+}
+/* Every floating list of choices: the combo's list, a picker's popover, a
+   menu. One panel, one shadow (DESIGN.md: only floating layers cast it), one
+   row. The page decides where it sits. */
+.tl-list,
+.menu {
+  padding: 4px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-edge, var(--border));
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
+  font-size: 13px;
+}
+.menu {
+  display: grid;
+  gap: 0;
+}
+/* Author display beats the browser's hiding of a closed popover. */
+.menu[popover]:not(:popover-open) {
+  display: none;
+}
+/* Menu rows are buttons beside 16px fields, so on phones they take the
+   buttons' 14px. This sits after the panel's 13px so it wins. */
+@media (max-width: 640px), (pointer: coarse) {
+  .menu {
+    font-size: 14px;
+  }
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-item:is(:hover, :focus-visible, [aria-selected='true']) {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+.menu-item:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px var(--focus-color);
+}
+/* The row the trigger already stands for: firmer, with a check after it. */
+.menu-item:is([aria-current='true'], [aria-checked='true'], .active),
+.tl-list li.cur b {
+  font-weight: 600;
+}
+.menu-item:is([aria-current='true'], [aria-checked='true'], .active)::after,
+.tl-list li.cur b::after {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+}
+.menu-group {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
 }
 /* Turned upward, Combo sets its top at the field, and it rises from there
    whatever its height. */
@@ -895,23 +1068,27 @@ tr.row-expansion > td {
 }
 .tl-list li {
   display: grid;
-  grid-template-columns: 26px 1fr auto;
-  gap: 9px;
+  grid-template-columns: 21px 1fr auto;
+  gap: 7px;
   align-items: center;
-  padding: 5px 7px;
+  min-height: var(--control-h);
+  padding: 4px 6px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 13px;
 }
 .tl-list li[aria-selected='true'] {
   background: var(--surface-2);
 }
-/* The row the box already stands for. */
 .tl-list li.cur b {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tl-list li.cur b::after {
+  margin-left: 0;
 }
 .tl-list li img {
-  width: 26px;
+  width: 21px;
   aspect-ratio: 5 / 7;
   object-fit: cover;
   border-radius: 2px;
@@ -937,6 +1114,7 @@ tr.row-expansion > td {
    of one kind carries no rule. */
 .tl-list li.sep {
   display: block;
+  min-height: 0;
   padding: 0;
   margin: 5px 7px;
   border-top: 1px solid var(--rule);
@@ -953,4 +1131,64 @@ tr.row-expansion > td {
 .icon {
   flex: none;
   vertical-align: -0.2em;
+}
+
+/* Forced colors drop shadows and fills: the faces get a real border (after
+   .segmented, which would reset it), and the check keeps its ink. Focus shows
+   through the transparent outline the focus rules carry. */
+@media (forced-colors: active) {
+  .search,
+  .select,
+  .chip,
+  .segmented {
+    border: 1px solid CanvasText;
+    border-radius: var(--radius-sm);
+  }
+  /* A native select draws its own arrow here; a button wearing .select draws
+     the chevron in the system's button text colour instead of its fixed grey. */
+  select.select {
+    appearance: auto;
+    padding-inline-end: 4px;
+  }
+  .select {
+    background-image: none;
+  }
+  .select:not(select) {
+    position: relative;
+  }
+  .select:not(select)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    width: 16px;
+    height: 16px;
+    translate: 0 -50%;
+    background: ButtonText;
+    mask: var(--chevron) center / 16px 16px no-repeat;
+    forced-color-adjust: none;
+  }
+  /* The buttons' transparent aprons would draw as bars. */
+  .segmented button {
+    border-block-width: 0;
+    margin-block: 0;
+  }
+  .segmented button.active,
+  .segmented.has-thumb button.active,
+  .chip[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* Opting out of forced colors drops the transparent outline too. */
+  .segmented button.active:focus-visible,
+  .segmented.has-thumb button.active:focus-visible,
+  .chip[aria-pressed='true']:focus-visible {
+    box-shadow: inset 0 0 0 2px HighlightText;
+  }
+  .menu-item:is([aria-current='true'], [aria-checked='true'], .active)::after,
+  .tl-list li.cur b::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

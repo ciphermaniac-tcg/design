@@ -18,6 +18,7 @@ body[data-mode='light'] {
   --rule: #bfc3bc;
   --fg: #20221f;
   --muted: #50544f;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2350544f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   /* Every other row of a data table steps toward --surface-2, and the row
      under the pointer takes one ink tint over either. Re-declared in each dark
      block so they mix against the dark surfaces. */
@@ -101,8 +102,15 @@ body[data-mode='light'] {
 
   /* Density */
   --row-height: 34px;
-  /* One height for the controls that share a row: search input, select, segmented switch. */
-  --control-h: 38px;
+  /* The controls that share a row (search, select, combo, chip, segmented
+     switch) are one box: --control-h tall, the tap target. On touch the drawn
+     face is shorter (--control-face) and the rest is a transparent border,
+     --control-apron above and below, so a 44px target still looks like a field.
+     A surface that wants one density everywhere (the events organizer) sets
+     all three: face equal to the height and no apron. */
+  --control-h: 32px;
+  --control-face: 32px;
+  --control-apron: 0px;
 
   /* Motion: quick fades, and one mark that travels to a choice (the tab
      underline, the segmented pill) with a panel entering from its side. */
@@ -132,6 +140,7 @@ body[data-mode='dark'] {
   --rule: #59594f;
   --fg: #f5f3eb;
   --muted: #b9b6aa;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b6aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --zebra: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
   --row-hover: color-mix(in srgb, var(--fg) 12%, var(--surface));
   --segment-on: #45453f;
@@ -171,6 +180,7 @@ body[data-mode='dark'] {
     --rule: #59594f;
     --fg: #f5f3eb;
     --muted: #b9b6aa;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b6aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     --zebra: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
     --row-hover: color-mix(in srgb, var(--fg) 12%, var(--surface));
     --segment-on: #45453f;
@@ -210,6 +220,12 @@ body[data-mode='dark'] {
   --rule: #2a2b29;
   --fg: #f1f1ee;
   --muted: #b3b5b0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b5b0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* The bar's own fields: lighter edge than its rules, slimmer than the page's. */
+  --field-edge: #70726c;
+  --control-h: 30px;
+  --control-face: 30px;
+  --control-apron: 0px;
   --negative: #ff8a80;
   --accent: #eeaa11;
   --accent-hover: #ffbb33;

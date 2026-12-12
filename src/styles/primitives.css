@@ -46,10 +46,14 @@
 
 /* ---------- Buttons ---------- */
 .btn {
+  /* As tall as the field beside it. On touch the face stays --control-face
+     and ::after takes the rest of the 44px tap, as the fields' apron does. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 9px 14px;
+  min-height: var(--control-face);
+  padding: 4px 14px;
   border-radius: var(--radius-sm);
   font-size: 13px;
   font-weight: 600;
@@ -64,6 +68,11 @@
 }
 .btn:hover {
   text-decoration: none;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--control-apron)) 0;
 }
 .btn:active:not(:disabled) {
   transform: scale(var(--press-scale));
@@ -884,11 +893,12 @@ tr.row-expansion > td {
     gap: 0;
   }
 
-  /* Every button takes a 44px tap. The head bar's controls keep their slim
-     look and take their tap from a pseudo-element instead. */
-  .btn {
-    min-height: 44px;
+  /* A sortable head is a button, so it takes the row's 44px tap. */
+  .data th.sortable {
+    height: var(--row-height);
   }
+
+  /* The head bar's buttons keep their slim look. */
   .head-bar .btn {
     min-height: 0;
   }

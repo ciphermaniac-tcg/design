@@ -121,6 +121,10 @@ body[data-mode='light'] {
   /* Ease-out-quint: fast settle, no overshoot. */
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --press-scale: 0.96;
+  /* A compact control held down: a touch wider and shorter. Let go, it springs
+     about 1% tall before it settles (--ease-settle over --ms-slow). */
+  --press-squash: scale(1.015, 0.95);
+  --ease-settle: cubic-bezier(0.3, 1.9, 0.5, 1);
 
   /* Focus: a 2px outline in the text colour with a 2px gap, visible on every
      surface and around a marigold button. Bordered fields draw it as an ink

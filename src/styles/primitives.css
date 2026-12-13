@@ -62,7 +62,7 @@
   transition:
     background var(--ms-fast) var(--ease-base),
     color var(--ms-fast) var(--ease-base),
-    transform var(--ms-fast) var(--ease-spring),
+    transform var(--ms-slow) var(--ease-settle),
     border-color var(--ms-fast) var(--ease-base);
   text-decoration: none;
 }
@@ -75,7 +75,16 @@
   inset: calc(-1 * var(--control-apron)) 0;
 }
 .btn:active:not(:disabled) {
-  transform: scale(var(--press-scale));
+  transform: var(--press-squash);
+  transition-duration: var(--ms-fast), var(--ms-fast), 90ms, var(--ms-fast);
+  transition-timing-function: var(--ease-base), var(--ease-base), ease-out, var(--ease-base);
+}
+/* A pressed control shrinks away from a pointer on its edge and the click is
+   lost; while held, this keeps the whole footprint under the pointer. */
+:is(.btn, .chip):active::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 .btn-primary {
   background: var(--accent-fill);
@@ -133,7 +142,7 @@
   transition:
     background-color var(--ms-fast),
     box-shadow var(--ms-fast),
-    transform var(--ms-fast);
+    transform var(--ms-slow) var(--ease-settle);
 }
 /* A filter that narrows the view: a tint and a firmer edge, no change of
    weight, so turning it on doesn't move the text. Before hover and focus,
@@ -216,7 +225,10 @@
   background-color: var(--surface-2);
 }
 .chip:active {
-  transform: scale(0.94);
+  position: relative;
+  transform: var(--press-squash);
+  transition-duration: var(--ms-fast), var(--ms-fast), 90ms;
+  transition-timing-function: ease, ease, ease-out;
 }
 .chip[aria-pressed='true'] {
   background-color: var(--accent-fill);
